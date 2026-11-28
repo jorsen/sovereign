@@ -45,7 +45,14 @@ echo [3/4] Settings...
 node scripts\setup-env.js
 if errorlevel 1 (
   echo.
-  echo A connection test failed -- see above. Fix it and run install.bat again.
+  echo Setup did not finish -- see above. Run it again.
+  pause
+  exit /b 1
+)
+findstr /b /c:"DATABASE_URL=postgres" .env >nul 2>nul
+if errorlevel 1 (
+  echo.
+  echo No database URL was saved -- run it again and enter the passphrase.
   pause
   exit /b 1
 )

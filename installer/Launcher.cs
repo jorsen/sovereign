@@ -38,7 +38,9 @@ class Launcher
 
             string here = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
             bool inCheckout = File.Exists(Path.Combine(here, "install.bat")) && Directory.Exists(Path.Combine(here, "lib"));
-            string dir = inCheckout ? here : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sovereign");
+            string appData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+            if (string.IsNullOrEmpty(appData)) appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string dir = inCheckout ? here : Path.Combine(appData, "Sovereign");
             Directory.CreateDirectory(dir);
             Console.WriteLine("Folder: " + dir);
             Console.WriteLine();

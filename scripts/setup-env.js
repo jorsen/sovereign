@@ -52,6 +52,17 @@ async function testBot(token) {
   return (await res.json()).username;
 }
 
+// If the questions end without answers (no keyboard input, window closed),
+// Node can exit with nothing left to do and code 0 -- which install.bat would
+// take as success. Only a run that reaches the end may succeed.
+let finished = false;
+process.on('exit', (code) => {
+  if (!finished && code === 0) {
+    console.log('\nSetup did not finish (no answer was given).');
+    process.exitCode = 1;
+  }
+});
+
 (async () => {
   const root = parseEnv(readEnvFile(ENV_FILE));
   const bot = parseEnv(readEnvFile(BOT_ENV_FILE));
@@ -133,6 +144,7 @@ async function testBot(token) {
       console.log(`Discord bot: FAILED -- ${err.message}. Check the token (node scripts/setup-env.js --reset).`);
     }
   }
+  finished = true;
   process.exitCode = ok ? 0 : 1;
 })().catch((err) => {
   console.error(err);
