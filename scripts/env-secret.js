@@ -98,16 +98,38 @@ function askHidden(question) {
   });
 }
 
-/** Decrypts .env.enc; returns its values (asks for the passphrase, 3 tries). */
+// Asks with what's typed visible, in the console's own line input (so
+// pasting with Ctrl+V or right-click and editing work as usual).
+function askVisible(question) {
+  if (process.env.ENV_PASSPHRASE) return Promise.resolve(process.env.ENV_PASSPHRASE);
+  return new Promise((resolve, reject) => {
+    process.stdout.write(question);
+    const rl = readline.createInterface({ input: process.stdin, terminal: false });
+    let answered = false;
+    rl.once('close', () => { if (!answered) reject(new Error('no answer (input closed)')); });
+    rl.once('line', (answer) => {
+      answered = true;
+      rl.close();
+      resolve(answer);
+    });
+  });
+}
+
+// What people paste is often wrapped: `code` from Discord, "quotes", spaces,
+// invisible characters.
+const cleanPassphrase = (s) => String(s).replace(/[\u0000-\u001f​-‍﻿]/g, '').trim().replace(/^[`'"“”‘’\s]+|[`'"“”‘’\s]+$/g, '');
+
+/** Decrypts .env.enc; returns its values (asks for the passphrase, 5 tries). */
 async function unlockShared() {
   const box = JSON.parse(fs.readFileSync(ENC_FILE, 'utf8'));
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    const passphrase = await askHidden('Passphrase for the shared settings (ask the admin): ');
+  const TRIES = 5;
+  for (let attempt = 1; attempt <= TRIES; attempt++) {
+    const passphrase = cleanPassphrase(await askVisible('Passphrase for the shared settings (ask the admin; paste with right-click): '));
     try {
       return decrypt(box, passphrase);
     } catch (err) {
-      if (process.env.ENV_PASSPHRASE || attempt === 3) throw err;
-      console.log('  Wrong passphrase -- try again.');
+      if (process.env.ENV_PASSPHRASE || attempt === TRIES) throw err;
+      console.log(`  Wrong passphrase ("${passphrase}", ${passphrase.length} characters) -- it's case-sensitive; try again.`);
     }
   }
 }
