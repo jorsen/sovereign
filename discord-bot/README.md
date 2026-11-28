@@ -94,10 +94,10 @@ so it can't run on Vercel's serverless functions the way the main app does.
 The bot keeps no data on the PC -- everything is saved through the Sovereign
 app -- so moving it to another PC only needs the code and the `.env` file.
 
-Run **`install.bat`** (or `Install Sovereign.exe`) in the repo root -- see
+Run **`SovereignSetup.exe`** (or `install.bat` in a Git copy) -- see
 the main [README](../README.md). It sets up the website and this bot to run
 hidden in the background, start with Windows and restart themselves; the
-bot's output goes to `logsot.log`. Give it the bot token only on the one
+bot's output goes to `logs\bot.log`. Give it the bot token only on the one
 PC that should run the bot.
 
 To run the bot in a visible window instead, double-click **`start-bot.bat`**

@@ -6,6 +6,7 @@ REM background: now, and every time you sign in to Windows (restarting by
 REM themselves if they crash). Safe to run again: it only asks for what's missing.
 cd /d "%~dp0"
 title Sovereign installer
+call "%~dp0scripts\use-node.bat"
 
 echo.
 echo ==============================================
@@ -15,7 +16,7 @@ echo.
 
 where node >nul 2>nul
 if errorlevel 1 (
-  echo Node.js is not installed. Get the LTS version from https://nodejs.org , then run this again.
+  echo Node.js is missing -- run SovereignSetup.exe, which downloads it.
   pause
   exit /b 1
 )
@@ -25,8 +26,6 @@ if %NODE_MAJOR% LSS 22 (
   pause
   exit /b 1
 )
-where git >nul 2>nul
-if errorlevel 1 echo Note: Git is not installed -- updates won't be pulled automatically. https://git-scm.com
 
 echo [1/4] Installing the website's packages...
 call npm install --no-audit --no-fund

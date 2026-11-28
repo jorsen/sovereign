@@ -5,6 +5,7 @@ REM in logs\bot.log); double-click it to run it in a window instead.
 
 cd /d "%~dp0"
 title Sovereign bot
+call "%~dp0..\scripts\use-node.bat"
 
 where node >nul 2>nul
 if errorlevel 1 (
@@ -19,9 +20,12 @@ if not exist ".env" (
   exit /b 1
 )
 
+set CAN_PULL=1
+if not exist "%~dp0..\.git" set CAN_PULL=
 where git >nul 2>nul
-if errorlevel 1 (
-  echo Git not found -- skipping update, starting the code already here.
+if errorlevel 1 set CAN_PULL=
+if not defined CAN_PULL (
+  echo No Git copy here -- skipping update ^(SovereignSetup.exe updates it^).
 ) else (
   echo Getting the latest code...
   git pull --ff-only || echo Could not update ^(no internet, or local changes^). Starting the code already here.

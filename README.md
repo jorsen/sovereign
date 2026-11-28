@@ -5,10 +5,13 @@ can run on its own Vercel project with its own database.
 
 ## Run it on a Windows PC (live database)
 
-1. Install **Node.js 22+** (https://nodejs.org) and **Git**, then clone this
-   repo.
-2. Double-click **`Install Sovereign.exe`** (or `install.bat`, which it runs).
-   It installs packages for the website and the bot, then asks for:
+1. Download **SovereignSetup.exe** from
+   https://sovereign-nightcrows.vercel.app/download/SovereignSetup.exe and
+   double-click it. Nothing else needs installing: it downloads its own copy
+   of Node.js and the app's code into `%LOCALAPPDATA%\Sovereign`. (Windows
+   may warn "Windows protected your PC" -- click **More info -> Run anyway**.)
+   Running it again later updates the app and keeps the settings.
+2. It installs the packages for the website and the bot, then asks for:
    - **the passphrase** for the shared settings, if `.env.enc` is in the
      repo. Ask the admin; it's shared privately, never in this repo. It
      unlocks the live database URL kept in git encrypted (AES-256). Without
@@ -16,7 +19,7 @@ can run on its own Vercel project with its own database.
    - `DISCORD_TOKEN` and `GROWTH_BOT_SECRET`: **only on the one PC that runs
      the bot.** Press Enter everywhere else.
 
-   They're saved in `.env` and `discord-bot.env`, which git ignores. Keep
+   They're saved in `.env` and `discord-bot\.env`, which git ignores. Keep
    them private. It tests both connections, then starts the website and the
    bot **in the background, with no windows**, and opens
    http://localhost:3001. From then on they start by themselves whenever you
@@ -27,7 +30,7 @@ Afterwards:
 | | |
 |---|---|
 | **Sovereign** shortcut (desktop) | Opens the website, starting it first if needed |
-| `logswebsite.log`, `logsot.log` | What they're doing (there are no windows to watch) |
+| `logs\website.log`, `logs\bot.log` | What they're doing (there are no windows to watch) |
 | `stop-all.bat` | Stops both until the next sign-in, or until the shortcut / `start-all.bat` is used |
 | `uninstall.bat` | Stops both and removes the startup and desktop shortcuts |
 
@@ -46,7 +49,7 @@ To change the settings later, run `node scripts/setup-env.js --reset`.
 the passphrase privately. **Never commit `.env` itself.**
 
 Rebuild the installer and its icon: `node scripts/make-icon.js`, then
-`installeruild.bat`.
+`installer\build.bat`.
 
 ## Deploying as its own Vercel project
 
