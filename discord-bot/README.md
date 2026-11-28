@@ -108,6 +108,21 @@ crashes). Stop the hidden copy first with `stop-all.bat`.
 every post (duplicate replies / double saves). On the old PC, run
 `uninstall.bat` before installing the bot on the new one.
 
+### Who answers buttons and /uniongr: the PC or Vercel
+
+Review buttons, forms and `/uniongr` can be answered by this bot instead of
+the website, with the same code (`answerInteraction` in
+`lib/discordInteractions.js`), so they keep working when Vercel is down.
+`/uniongr` then saves through the website running on this PC, which is why
+the root `.env` holds `GROWTH_BOT_SECRET` too (`install.bat` copies it).
+
+    node interactions-endpoint.js pc       # this PC answers
+    node interactions-endpoint.js vercel   # the website answers (Vercel must be up)
+    node interactions-endpoint.js          # show which one
+
+With `pc`, nothing answers while the PC is off: buttons show "This
+interaction failed" until it's back.
+
 ### Always-on hosting
 
 Cheapest options for a small guild bot:

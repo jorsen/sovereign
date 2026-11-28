@@ -113,6 +113,9 @@ process.on('exit', (code) => {
       botUpdates.GROWTH_BOT_SECRET = await askUntil('GROWTH_BOT_SECRET: ', (v) => v.length >= 8);
     }
     if (!botUpdates.SOVEREIGN_API_BASE && !bot.SOVEREIGN_API_BASE) botUpdates.SOVEREIGN_API_BASE = SITE;
+    // The bot saves /uniongr through this PC's website, which checks it.
+    const secret = botUpdates.GROWTH_BOT_SECRET || bot.GROWTH_BOT_SECRET;
+    if (secret && root.GROWTH_BOT_SECRET !== secret) rootUpdates.GROWTH_BOT_SECRET = secret;
   }
 
   if (rl) rl.close();
