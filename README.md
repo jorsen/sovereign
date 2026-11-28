@@ -3,6 +3,16 @@
 Standalone crusade roster / diamond-payout tracker, split out of `capital-records` so it
 can run on its own Vercel project with its own database.
 
+**Sovereign runs locally now -- Vercel is no longer used.** The website runs
+on each PC that installs it (http://localhost:3001), and the Discord bot on
+one PC answers everything: boss posts, Review buttons and `/uniongr`
+(`discord-bot/interactions-endpoint.js pc`). Links in Discord open
+`http://localhost:3001`, i.e. the reader's own copy; guide pictures load from
+GitHub. While the bot's PC is off, posts wait and are read when it's back;
+`stop-all.bat` marks the attendance channel 🔴. The Vercel-only parts
+(`/api/discord-interactions`, the cron-job.org watch) are still in the code
+in case it's ever hosted again.
+
 ## Run it on a Windows PC (live database)
 
 1. Download **SovereignSetup.exe** from

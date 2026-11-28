@@ -32,5 +32,11 @@ if ($Stop) {
     if (-not $procs.Count) { Write-Output "$name was not running."; continue }
     foreach ($p in $procs) { & taskkill /pid $p.ProcessId /t /f *> $null }
     Write-Output "$name stopped."
+    if ($name -eq 'Bot') {
+      # Nothing else shows the bot as offline in Discord now (no Vercel).
+      Push-Location (Join-Path $root 'discord-bot')
+      & cmd /c "call ..\scripts\use-node.bat && node mark-offline.js" 2>&1 | Write-Output
+      Pop-Location
+    }
   }
 }

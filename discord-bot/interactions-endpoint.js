@@ -7,7 +7,7 @@
 // has one, and over the bot's gateway connection when it doesn't.
 require('dotenv').config();
 
-const VERCEL_URL = `${(process.env.SITE_URL || 'https://sovereign-nightcrows.vercel.app').replace(/\/+$/, '')}/api/discord-interactions`;
+const VERCEL_URL = 'https://sovereign-nightcrows.vercel.app/api/discord-interactions';
 const api = (method, body) => fetch('https://discord.com/api/v10/applications/@me', {
   method,
   headers: { Authorization: `Bot ${process.env.DISCORD_TOKEN}`, 'Content-Type': 'application/json' },

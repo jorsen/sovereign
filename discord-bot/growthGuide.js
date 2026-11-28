@@ -3,9 +3,9 @@
 // lib/discordInteractions.js and discord-bot/index.js (the copy kept at the bottom of the channel).
 const GROWTH_GUIDE_CHANNEL_ID = process.env.DISCORD_CHANNEL_ID || '1547642467728236706';
 const GROWTH_GUIDE_TITLE = '📈 How to Submit Your Growth Rate';
-// Drawn by make-infographic.js, served from public/guide/ on the site. Bump
+// Drawn by make-infographic.js, served from public/guide/ through GitHub. Bump
 // ?v= after re-drawing it -- Discord caches embed images by URL.
-const GROWTH_GUIDE_IMAGE = 'https://sovereign-nightcrows.vercel.app/guide/uniongr-guide.png?v=2';
+const GROWTH_GUIDE_IMAGE = 'https://raw.githubusercontent.com/jorsen/sovereign/main/public/guide/uniongr-guide.png?v=3';
 
 const GROWTH_GUIDE = {
   embeds: [

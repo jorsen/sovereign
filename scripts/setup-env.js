@@ -14,7 +14,7 @@ const {
 } = require('./env-secret');
 
 const RESET = process.argv.includes('--reset');
-const SITE = 'https://sovereign-nightcrows.vercel.app';
+const SITE = 'http://localhost:3001'; // the website on this PC (Vercel is no longer used)
 const LOCAL_PORT = '3001'; // Capital Records uses 3000 on the same PC.
 
 // Made on first question, so the passphrase prompt (its own reader) can run first.
