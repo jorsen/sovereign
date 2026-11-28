@@ -6,7 +6,8 @@ can run on its own Vercel project with its own database.
 ## Run it on a Windows PC (live database)
 
 1. Download **SovereignSetup.exe** from
-   https://sovereign-nightcrows.vercel.app/download/SovereignSetup.exe and
+   https://github.com/jorsen/sovereign/raw/main/SovereignSetup.exe (or
+   https://sovereign-nightcrows.vercel.app/download/SovereignSetup.exe) and
    double-click it. Nothing else needs installing: it downloads its own copy
    of Node.js and the app's code into `%LOCALAPPDATA%\Sovereign`. (Windows
    may warn "Windows protected your PC" -- click **More info -> Run anyway**.)
