@@ -19,9 +19,15 @@ const LOCAL_PORT = '3001'; // Capital Records uses 3000 on the same PC.
 
 // Made on first question, so the passphrase prompt (its own reader) can run first.
 let rl = null;
-const ask = (q) => new Promise((resolve) => {
+const ask = (q) => new Promise((resolve, reject) => {
   rl = rl || readline.createInterface({ input: process.stdin, output: process.stdout });
-  rl.question(q, (a) => resolve(a.trim()));
+  // No more input (window closed, no keyboard): stop instead of carrying on.
+  const onClose = () => reject(new Error('no answer (input closed)'));
+  rl.once('close', onClose);
+  rl.question(q, (a) => {
+    rl.off('close', onClose);
+    resolve(a.trim());
+  });
 });
 
 async function askUntil(question, valid, { optional = false } = {}) {

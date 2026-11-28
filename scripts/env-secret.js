@@ -84,10 +84,13 @@ function decrypt(box, passphrase) {
 // Asks without echoing what's typed.
 function askHidden(question) {
   if (process.env.ENV_PASSPHRASE) return Promise.resolve(process.env.ENV_PASSPHRASE);
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
     rl._writeToOutput = (s) => { if (s.includes(question)) rl.output.write(s); };
+    let answered = false;
+    rl.once('close', () => { if (!answered) reject(new Error('no answer (input closed)')); });
     rl.question(question, (answer) => {
+      answered = true;
       rl.close();
       process.stdout.write('\n');
       resolve(answer.trim());
