@@ -19,10 +19,11 @@ class Launcher
     const string NodeVersion = "v24.13.1";
     const string NodeZip = "node-v24.13.1-win-x64.zip";
     const string NodeSha256 = "fba577c4bb87df04d54dd87bbdaa5a2272f1f99a2acbf9152e1a91b8b5f0b279";
-    const string CodeZipUrl = "https://codeload.github.com/jorsen/sovereign/zip/refs/heads/main";
+    const string LatestShaUrl = "https://api.github.com/repos/jorsen/sovereign/commits/main";
+    const string CodeZipUrl = "https://codeload.github.com/jorsen/sovereign/zip/";
 
     // Never overwritten by an update: settings, packages, logs, Node itself.
-    static readonly string[] Keep = { ".env", @"discord-bot\.env", "node_modules", @"discord-bot\node_modules", "logs", "node", ".git" };
+    static readonly string[] Keep = { ".env", @"discord-bot\.env", "node_modules", @"discord-bot\node_modules", "logs", "node", ".git", ".version" };
 
     static int Main()
     {
@@ -78,14 +79,23 @@ class Launcher
         Directory.CreateDirectory(tmp);
         try
         {
+            // The exact version, so the updater (scripts\update.js) knows what is installed.
+            string sha;
+            using (var wc = new WebClient())
+            {
+                wc.Headers.Add("User-Agent", "SovereignSetup");
+                wc.Headers.Add("Accept", "application/vnd.github.sha");
+                sha = wc.DownloadString(LatestShaUrl).Trim();
+            }
             string zip = Path.Combine(tmp, "code.zip");
-            Download(CodeZipUrl, zip);
+            Download(CodeZipUrl + sha, zip);
             string extracted = Path.Combine(tmp, "x");
             ZipFile.ExtractToDirectory(zip, extracted);
             string[] tops = Directory.GetDirectories(extracted); // GitHub wraps it in "sovereign-main"
             if (tops.Length != 1) throw new Exception("unexpected download contents");
             CopyTree(tops[0], dir, "");
-            Console.WriteLine("[setup] App files ready.");
+            File.WriteAllText(Path.Combine(dir, ".version"), sha + "\n");
+            Console.WriteLine("[setup] App files ready (" + sha.Substring(0, 7) + "). It updates itself from now on.");
         }
         finally
         {

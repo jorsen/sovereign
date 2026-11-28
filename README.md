@@ -52,6 +52,13 @@ Port **3001**, because Capital Records uses 3000 on the same PC.
 changes the real data. Run the bot on **one PC only**, or every Discord post
 gets answered twice.
 
+**Updates are automatic.** Every installed copy checks GitHub every 10
+minutes and, when something new was pushed to `main`, downloads it (keeping
+its `.env` files), reinstalls packages if they changed, and restarts the
+website and the bot by itself (`scripts/supervise.js`, `scripts/update.js`;
+logged in `logs\`). A Git copy updates with `git pull`, and also restarts
+after a new local commit. Push = every PC updated within ~10 minutes.
+
 To change the settings later, run `node scripts/setup-env.js --reset`.
 
 **Sharing the settings with another PC:** run
