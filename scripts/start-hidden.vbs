@@ -32,6 +32,11 @@ If fso.FileExists(botEnv) Then
     If sh.Run(check & "bot", 0, True) <> 0 Then
       sh.Run "cmd /c """ & root & "\scripts\run-bot.bat""", 0, False
     End If
+    ' The bot PC also gives the website its public link
+    ' (scripts\tunnel.js -> https://nc-sovereign.pages.dev).
+    If sh.Run(check & "tunnel", 0, True) <> 0 Then
+      sh.Run "cmd /c """ & root & "\scripts\run-tunnel.bat""", 0, False
+    End If
   End If
 End If
 

@@ -6,3 +6,5 @@ logs/
 /node/
 .version
 .update-lock
+tools/
+.wrangler/

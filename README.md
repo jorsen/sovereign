@@ -69,6 +69,30 @@ the passphrase privately. **Never commit `.env` itself.**
 Rebuild the installer and its icon: `node scripts/make-icon.js`, then
 `installer\build.bat`.
 
+## Public address: https://nc-sovereign.pages.dev
+
+Anyone can open the site at **https://nc-sovereign.pages.dev** from any
+phone or network while the bot PC (the one whose `discord-bot\.env` has a
+token) is on. It's the same site as `http://localhost:3001`, with the same
+logins. While that PC is off, the address shows a "Sovereign is offline"
+page that checks again every 30 seconds. Free: no domain or paid plan.
+
+How it works:
+
+- The bot PC runs a free Cloudflare quick tunnel (`scripts/tunnel.js`,
+  started hidden by `scripts\start-hidden.vbs`, logged in `logs\tunnel.log`).
+  It gets a random `*.trycloudflare.com` link that changes on every restart.
+  `cloudflared.exe` is downloaded into `tools\` the first time (not in git).
+- `nc-sovereign.pages.dev` is a Cloudflare Pages project
+  (`cloudflare/functions/[[path]].js`) that forwards every visit to the
+  current link, saved in a Cloudflare KV store. The tunnel saves each new
+  link there by itself, so the address never changes.
+- `PUBLIC_TUNNEL=off` in a PC's `.env` turns it off there.
+
+**Setting it up on a (new) bot PC:** run `node scripts/setup-domain.js`
+once. It logs in to the Cloudflare account that owns the project (opens the
+browser the first time), redeploys `cloudflare/` and saves the current link.
+
 ## Deploying as its own Vercel project
 
 1. Create a new empty GitHub repo and push this folder to it:
