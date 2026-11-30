@@ -22,19 +22,31 @@ in case it's ever hosted again.
    of Node.js and the app's code into `%LOCALAPPDATA%\Sovereign`. (Windows
    may warn "Windows protected your PC" -- click **More info -> Run anyway**.)
    Running it again later updates the app and keeps the settings.
-2. It installs the packages for the website and the bot, then asks for:
-   - **the passphrase** for the shared settings, if `.env.enc` is in the
-     repo. Ask the admin; it's shared privately, never in this repo. It
-     unlocks the live database URL kept in git encrypted (AES-256). Without
-     it, you paste the `DATABASE_URL` instead.
-   - `DISCORD_TOKEN` and `GROWTH_BOT_SECRET`: **only on the one PC that runs
-     the bot.** Press Enter everywhere else.
+2. It's a normal setup window (no terminal). It asks what this PC is:
+   - **Member PC** -- just the website on this PC. Pick this everywhere
+     except the host.
+   - **Host PC** -- also the Discord bot and the public address
+     https://nc-sovereign.pages.dev. **One PC at a time.** To move hosting,
+     run the setup on the old host first and choose Member PC there (that
+     removes its bot token, so its bot and public address stop).
+3. Then the settings:
+   - **the passphrase** for the shared settings (ask the admin; it's shared
+     privately, never in this repo). It unlocks the live database URL kept
+     in git encrypted (AES-256). Or click "I have the database URL instead".
+   - Host PC only: **the Discord bot token** (Developer Portal -> Bot ->
+     Reset Token). The bot's other secret is made automatically.
+4. It installs everything with a step list and progress bar ("Show
+   details" shows the full output), checks the database and the bot token,
+   on the host signs in to Cloudflare in the browser (free; the account
+   that owns nc-sovereign), then starts Sovereign **in the background, with
+   no windows**, and opens it. From then on it starts by itself whenever you
+   sign in to Windows, and restarts by itself if it crashes.
 
-   They're saved in `.env` and `discord-bot\.env`, which git ignores. Keep
-   them private. It tests both connections, then starts the website and the
-   bot **in the background, with no windows**, and opens
-   http://localhost:3001. From then on they start by themselves whenever you
-   sign in to Windows, and restart by themselves if they crash.
+   The settings are saved in `.env` and `discord-bot.env`, which git
+   ignores. Keep them private.
+
+The terminal way still works: `install.bat` in the folder asks the same
+questions in the console (`node scripts/setup-env.js --reset` to change them).
 
 Afterwards:
 

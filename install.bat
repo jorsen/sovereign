@@ -58,23 +58,20 @@ if errorlevel 1 (
 )
 
 echo.
-echo [4/4] Setting it to run in the background...
-REM Stop any copies started the old way (visible windows), then hand over.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\local-procs.ps1" -Stop >nul
-del "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Sovereign bot.lnk" 2>nul
-powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$ws = New-Object -ComObject WScript.Shell;" ^
-  "$vbs = Join-Path '%~dp0' 'scripts\start-hidden.vbs';" ^
-  "$icon = Join-Path '%~dp0' 'assets\sovereign.ico';" ^
-  "$s = $ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Startup')) 'Sovereign.lnk'));" ^
-  "$s.TargetPath = 'wscript.exe'; $s.Arguments = '\"' + $vbs + '\"'; $s.WorkingDirectory = '%~dp0'; $s.IconLocation = $icon + ',0'; $s.Save();" ^
-  "$d = $ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Sovereign.lnk'));" ^
-  "$d.TargetPath = 'wscript.exe'; $d.Arguments = '\"' + $vbs + '\" open'; $d.WorkingDirectory = '%~dp0'; $d.IconLocation = $icon + ',0'; $d.Description = 'Open Sovereign (starts it if needed)'; $d.Save()"
-if errorlevel 1 (
-  echo Could not create the shortcuts -- start it with start-all.bat instead.
+REM The host PC (bot token set) also gets the public address.
+findstr /b /r /c:"DISCORD_TOKEN=." discord-bot\.env >nul 2>nul
+if not errorlevel 1 (
+  echo [host] Public address https://nc-sovereign.pages.dev -- a browser may open to sign in to Cloudflare...
+  node scripts\setup-domain.js
+  if errorlevel 1 echo Public address setup failed -- the site still works here. Run: node scripts\setup-domain.js
+  echo.
 )
 
-start "" wscript.exe "%~dp0scripts\start-hidden.vbs" open
+echo [4/4] Setting it to run in the background...
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\finish-install.ps1" -Open
+if errorlevel 1 (
+  echo Could not finish -- start it with start-all.bat instead.
+)
 
 echo.
 echo ==============================================

@@ -6,6 +6,11 @@
 //
 //   node scripts/setup-env.js            # ask only for what's missing
 //   node scripts/setup-env.js --reset    # ask for everything again
+//   node scripts/setup-env.js --gui      # no questions (SovereignSetup.exe):
+//     SETUP_ROLE=host|member, plus any of ENV_PASSPHRASE (unlocks .env.enc),
+//     SETUP_DATABASE_URL, SETUP_DISCORD_TOKEN. "member" removes this PC's bot
+//     token (the bot and public address then stop here). Problems are printed
+//     as "ERROR: ..." lines.
 const fs = require('fs');
 const crypto = require('crypto');
 const readline = require('readline');
@@ -14,6 +19,12 @@ const {
 } = require('./env-secret');
 
 const RESET = process.argv.includes('--reset');
+const GUI = process.argv.includes('--gui');
+const ROLE = process.env.SETUP_ROLE === 'host' ? 'host' : 'member';
+const fail = (msg) => {
+  console.log(`ERROR: ${msg}`);
+  process.exit(1);
+};
 const SITE = 'http://localhost:3001'; // the website on this PC (Vercel is no longer used)
 const LOCAL_PORT = '3001'; // Capital Records uses 3000 on the same PC.
 
@@ -71,9 +82,43 @@ process.on('exit', (code) => {
 
   console.log('\n=== Sovereign settings (.env and discord-bot\\.env) ===\n');
 
+  if (GUI) {
+    const url = (process.env.SETUP_DATABASE_URL || '').trim();
+    if (url) {
+      if (!/^postgres(ql)?:\/\/\S+$/.test(url)) fail('The database URL should start with postgresql://');
+      rootUpdates.DATABASE_URL = url;
+    } else if (process.env.ENV_PASSPHRASE) {
+      try {
+        const shared = splitValues(await unlockShared());
+        Object.assign(rootUpdates, shared.root);
+        if (ROLE === 'host') Object.assign(botUpdates, shared.bot);
+        console.log('Shared settings unlocked.');
+      } catch (err) {
+        fail(err.message === 'wrong passphrase' ? 'Wrong passphrase -- it is case-sensitive.' : `Could not unlock the shared settings: ${err.message}`);
+      }
+    } else if (!root.DATABASE_URL) {
+      fail('Enter the passphrase (or the database URL).');
+    }
+    const token = (process.env.SETUP_DISCORD_TOKEN || '').trim();
+    if (ROLE === 'host') {
+      if (token) {
+        if (!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) fail('That is not a bot token (it has two dots, about 70 characters: Developer Portal -> Bot -> Reset Token).');
+        botUpdates.DISCORD_TOKEN = token;
+      } else if (!botUpdates.DISCORD_TOKEN && !bot.DISCORD_TOKEN) {
+        fail('A host PC needs the Discord bot token.');
+      }
+      // The bot only talks to the website on this same PC, so any shared
+      // value works: make one if there's none yet.
+      if (!bot.GROWTH_BOT_SECRET && !botUpdates.GROWTH_BOT_SECRET) botUpdates.GROWTH_BOT_SECRET = crypto.randomBytes(24).toString('hex');
+    } else if (bot.DISCORD_TOKEN) {
+      botUpdates.DISCORD_TOKEN = '';
+      console.log('Member PC: removed the bot token -- the bot and public address stop on this PC.');
+    }
+  }
+
   // The shared settings committed in encrypted form (scripts/env-secret.js):
   // one passphrase instead of pasting the database URL.
-  if ((RESET || !root.DATABASE_URL) && fs.existsSync(ENC_FILE)) {
+  if (!GUI && (RESET || !root.DATABASE_URL) && fs.existsSync(ENC_FILE)) {
     try {
       const shared = splitValues(await unlockShared());
       Object.assign(rootUpdates, shared.root);
@@ -95,8 +140,8 @@ process.on('exit', (code) => {
   if (!root.SESSION_SECRET) rootUpdates.SESSION_SECRET = crypto.randomBytes(32).toString('hex');
   if (root.PORT !== LOCAL_PORT) rootUpdates.PORT = LOCAL_PORT;
 
-  if (botUpdates.DISCORD_TOKEN) {
-    // from the shared settings
+  if (GUI || botUpdates.DISCORD_TOKEN) {
+    // decided above / from the shared settings
   } else if (RESET || !bot.DISCORD_TOKEN) {
     console.log('\nDiscord bot token -- ONLY on the one PC that runs the bot.');
     console.log('On every other PC just press Enter (the website works without it; two bots would answer every post twice).');
@@ -106,7 +151,7 @@ process.on('exit', (code) => {
     console.log('DISCORD_TOKEN: already set.');
   }
 
-  const botToken = botUpdates.DISCORD_TOKEN || bot.DISCORD_TOKEN;
+  const botToken = 'DISCORD_TOKEN' in botUpdates ? botUpdates.DISCORD_TOKEN : bot.DISCORD_TOKEN;
   if (botToken) {
     if (!botUpdates.GROWTH_BOT_SECRET && (RESET || !bot.GROWTH_BOT_SECRET)) {
       console.log('\nGROWTH_BOT_SECRET: the same value as in Vercel -> sovereign -> Settings -> Environment Variables.');
