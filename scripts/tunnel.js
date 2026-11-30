@@ -1,12 +1,13 @@
 // Gives the local website a public HTTPS address with a free Cloudflare
 // quick tunnel (no account): https://<random-words>.trycloudflare.com. Only
-// the bot PC runs it (the one whose discord-bot\.env has a token), started
+// the host PC runs it (the one whose discord-bot\.env has a token), started
 // hidden by scripts\start-hidden.vbs (scripts\run-tunnel.bat), logging to
 // logs\tunnel.log.
 //
 // The tunnel's address changes whenever it restarts, so each new one is
-// saved for the fixed address https://nc-sovereign.pages.dev (cloudflare/,
-// set up by scripts/setup-domain.js), which forwards every visit to it.
+// sent to the fixed address https://nc-sovereign.pages.dev (cloudflare/),
+// which forwards every visit to it. It's saved with the bot token as proof
+// (POST /__sovereign/tunnel) -- no Cloudflare login needed on this PC.
 //   logs\public-url.txt      the tunnel's own link
 //   logs\public-address.txt  the address to tell people
 //
@@ -14,6 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
+const { parseEnv, readEnvFile, BOT_ENV_FILE } = require('./env-secret');
 
 const ROOT = path.join(__dirname, '..');
 const EXE = path.join(ROOT, 'tools', 'cloudflared.exe');
@@ -34,29 +36,29 @@ async function ensureCloudflared() {
   fs.renameSync(`${EXE}.part`, EXE);
 }
 
-// The KV store id in cloudflare/wrangler.toml; null until setup-domain.js ran.
-function fixedAddressId() {
-  try {
-    return /id = "([0-9a-f]{32})"/.exec(fs.readFileSync(path.join(ROOT, 'cloudflare', 'wrangler.toml'), 'utf8'))?.[1] || null;
-  } catch {
-    return null;
+// Sends the new tunnel link to nc-sovereign.pages.dev, proven with the bot
+// token (cloudflare/functions/[[path]].js checks it with Discord). Retries
+// for a few minutes (the network can take a moment after a restart).
+async function publishToFixedAddress(url) {
+  const token = parseEnv(readEnvFile(BOT_ENV_FILE)).DISCORD_TOKEN;
+  if (!token) return log(`No bot token on this PC -- ${FIXED_ADDRESS} not updated.`);
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    try {
+      const res = await fetch(`${FIXED_ADDRESS}/__sovereign/tunnel`, {
+        method: 'POST',
+        headers: { Authorization: `Bot ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (res.ok) return log(`${FIXED_ADDRESS} now points here.`);
+      const why = await res.text();
+      if (res.status === 401 || res.status === 403) return log(`Could not update ${FIXED_ADDRESS}: ${why}`);
+      log(`Could not update ${FIXED_ADDRESS} yet (${res.status}: ${why}) -- retrying.`);
+    } catch (err) {
+      log(`Could not update ${FIXED_ADDRESS} yet (${err.message}) -- retrying.`);
+    }
+    await new Promise((r) => setTimeout(r, 30000));
   }
-}
-
-// Saves the new tunnel link where nc-sovereign.pages.dev looks for it, with
-// the Cloudflare login wrangler keeps on this PC.
-function publishToFixedAddress(url) {
-  const id = fixedAddressId();
-  if (!id) return;
-  const child = spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `npx -y wrangler@4 kv key put url ${url} --namespace-id ${id} --remote`], {
-    cwd: path.join(ROOT, 'cloudflare'), windowsHide: true,
-  });
-  let out = '';
-  child.stdout.on('data', (d) => { out += d; });
-  child.stderr.on('data', (d) => { out += d; });
-  child.on('exit', (code) => {
-    log(code === 0 ? `${FIXED_ADDRESS} now points here.` : `Could not update ${FIXED_ADDRESS} (run node scripts/setup-domain.js on this PC): ${out.trim().split('\n').slice(-2).join(' ')}`);
-  });
 }
 
 (async () => {
@@ -76,9 +78,9 @@ function publishToFixedAddress(url) {
     if (m) {
       found = true;
       fs.writeFileSync(URL_FILE, `${m[0]}\n`);
+      fs.writeFileSync(SHOW_FILE, `${FIXED_ADDRESS}\n`);
       log(`PUBLIC LINK: ${m[0]}`);
       publishToFixedAddress(m[0]);
-      fs.writeFileSync(SHOW_FILE, `${fixedAddressId() ? FIXED_ADDRESS : m[0]}\n`);
     }
   };
   child.stdout.on('data', onOutput);
@@ -86,9 +88,7 @@ function publishToFixedAddress(url) {
   child.on('exit', (code) => {
     log(`The tunnel stopped (code ${code}).`);
     try { fs.unlinkSync(URL_FILE); } catch { /* already gone */ }
-    // The fixed address stays valid (it shows an "offline" page meanwhile);
-    // a bare tunnel link is gone for good.
-    if (!fixedAddressId()) try { fs.unlinkSync(SHOW_FILE); } catch { /* already gone */ }
+    // The fixed address stays valid (it shows an "offline" page meanwhile).
     process.exit(1); // run-tunnel.bat starts it again
   });
   const stop = () => { child.kill(); process.exit(0); };

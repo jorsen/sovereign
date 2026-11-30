@@ -37,7 +37,35 @@ function offline() {
   return new Response(OFFLINE_PAGE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
+// POST /__sovereign/tunnel {"url": "https://<words>.trycloudflare.com"} with
+// "Authorization: Bot <token>": the host PC saving its new tunnel link. The
+// proof is the Discord bot token itself -- Discord must say it belongs to the
+// Sovereign bot (BOT_ID in wrangler.toml) -- so any PC that runs the bot can
+// host, with no Cloudflare login or extra secret on it.
+const TUNNEL_PATH = '/__sovereign/tunnel';
+const TUNNEL_URL = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/;
+
+async function saveTunnel(request, env) {
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  if (request.method !== 'POST') return json(405, { error: 'POST only' });
+  const auth = request.headers.get('authorization') || '';
+  if (!/^Bot [\w.-]{50,}$/.test(auth)) return json(401, { error: 'missing bot token' });
+  let url;
+  try {
+    url = String((await request.json()).url || '').trim().replace(/\/+$/, '');
+  } catch {
+    return json(400, { error: 'bad body' });
+  }
+  if (!TUNNEL_URL.test(url)) return json(400, { error: 'not a trycloudflare.com link' });
+  const me = await fetch('https://discord.com/api/v10/users/@me', { headers: { authorization: auth } });
+  if (!me.ok) return json(401, { error: `Discord rejected the token (${me.status})` });
+  if ((await me.json()).id !== env.BOT_ID) return json(403, { error: 'not the Sovereign bot' });
+  await env.LINKS.put('url', url);
+  return json(200, { ok: true, url });
+}
+
 export async function onRequest({ request, env }) {
+  if (new URL(request.url).pathname === TUNNEL_PATH) return saveTunnel(request, env);
   const target = (await env.LINKS.get('url', { cacheTtl: 30 }))?.trim();
   if (!target) return offline();
 

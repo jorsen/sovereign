@@ -37,9 +37,8 @@ in case it's ever hosted again.
      Reset Token). The bot's other secret is made automatically.
 4. It installs everything with a step list and progress bar ("Show
    details" shows the full output), checks the database and the bot token,
-   on the host signs in to Cloudflare in the browser (free; the account
-   that owns nc-sovereign), then starts Sovereign **in the background, with
-   no windows**, and opens it. From then on it starts by itself whenever you
+   then starts Sovereign **in the background, with no windows**, and opens
+   it. The host's public address needs no Cloudflare account or login. From then on it starts by itself whenever you
    sign in to Windows, and restarts by itself if it crashes.
 
    The settings are saved in `.env` and `discord-bot.env`, which git
@@ -97,13 +96,18 @@ How it works:
   `cloudflared.exe` is downloaded into `tools\` the first time (not in git).
 - `nc-sovereign.pages.dev` is a Cloudflare Pages project
   (`cloudflare/functions/[[path]].js`) that forwards every visit to the
-  current link, saved in a Cloudflare KV store. The tunnel saves each new
-  link there by itself, so the address never changes.
+  current link, saved in a Cloudflare KV store. The tunnel sends each new
+  link to `POST /__sovereign/tunnel` with the bot token as proof: the
+  function asks Discord whose token it is and only accepts the Sovereign
+  bot (`BOT_ID` in `cloudflare/wrangler.toml`) and `*.trycloudflare.com`
+  links. So the address never changes, and **a new host PC needs no
+  Cloudflare account, login or setup** -- just the bot token.
 - `PUBLIC_TUNNEL=off` in a PC's `.env` turns it off there.
 
-**Setting it up on a (new) bot PC:** run `node scripts/setup-domain.js`
-once. It logs in to the Cloudflare account that owns the project (opens the
-browser the first time), redeploys `cloudflare/` and saves the current link.
+**Admin only:** after changing `cloudflare/`, redeploy it with
+`node scripts/setup-domain.js` from a PC logged in to the Cloudflare account
+that owns the project. If the bot is ever replaced by a different Discord
+application, update `BOT_ID` and redeploy.
 
 ## Deploying as its own Vercel project
 

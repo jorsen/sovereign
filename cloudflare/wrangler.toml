@@ -1,5 +1,7 @@
 # Cloudflare Pages project behind https://nc-sovereign.pages.dev
-# (functions/[[path]].js). Set up / redeployed by scripts/setup-domain.js.
+# (functions/[[path]].js). Deployed by scripts/setup-domain.js -- only when
+# this folder changes, from a PC logged in to the Cloudflare account. Host PCs
+# need no Cloudflare login: they save their link with the bot token.
 name = "nc-sovereign"
 pages_build_output_dir = "public"
 compatibility_date = "2026-11-01"
@@ -8,3 +10,8 @@ compatibility_date = "2026-11-01"
 [[kv_namespaces]]
 binding = "LINKS"
 id = "e4162457405b40f29eb7cf45284ebcda"
+
+# The Discord bot's user id: only that bot's token may save a new tunnel link
+# (POST /__sovereign/tunnel from scripts/tunnel.js on the host PC).
+[vars]
+BOT_ID = "1547646730936385656"

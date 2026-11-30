@@ -58,14 +58,6 @@ if errorlevel 1 (
 )
 
 echo.
-REM The host PC (bot token set) also gets the public address.
-findstr /b /r /c:"DISCORD_TOKEN=." discord-bot\.env >nul 2>nul
-if not errorlevel 1 (
-  echo [host] Public address https://nc-sovereign.pages.dev -- a browser may open to sign in to Cloudflare...
-  node scripts\setup-domain.js
-  if errorlevel 1 echo Public address setup failed -- the site still works here. Run: node scripts\setup-domain.js
-  echo.
-)
 
 echo [4/4] Setting it to run in the background...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\finish-install.ps1" -Open

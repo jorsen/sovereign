@@ -1,5 +1,6 @@
-// Sets up (or redeploys) the fixed public address https://nc-sovereign.pages.dev
-// on a free Cloudflare account -- run it on the host PC:
+// ADMIN ONLY -- host PCs never need this: scripts/tunnel.js saves each new
+// link with the bot token, no Cloudflare login. Run it on a PC logged in to
+// the Cloudflare account only to (re)deploy cloudflare/ after changing it:
 //
 //   node scripts/setup-domain.js
 //

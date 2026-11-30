@@ -8,9 +8,10 @@
 //   3. Downloads Node.js (a private copy in <folder>\node, checked against the
 //      official SHA-256) unless the PC already has Node 22+.
 //   4. Installs packages, saves and checks the settings
-//      (scripts\setup-env.js --gui), on the host sets up the public address
-//      (scripts\setup-domain.js, signs in to Cloudflare in the browser), then
-//      starts it in the background with shortcuts (scripts\finish-install.ps1).
+//      (scripts\setup-env.js --gui), then starts it in the background with
+//      shortcuts (scripts\finish-install.ps1). On the host that includes the
+//      public address, with no Cloudflare account or login on the PC
+//      (scripts\tunnel.js proves itself with the bot token).
 // Running it again updates the code and keeps the settings (.env files).
 // The terminal way still works: install.bat. Rebuild with installer\build.bat.
 using System;
@@ -356,7 +357,7 @@ class SetupForm : Form
             body.Controls.Add(show);
             AddLink("Open the Developer Portal", 28, y + 56, () => Open(PortalUrl));
             y += 90;
-            AddNote("Public address: a browser window may open to sign in to Cloudflare (free) -- use the account that owns nc‑sovereign, then press Allow.", Theme.Gold, y, 52);
+            AddNote("The public address " + PublicSite + " starts by itself with the bot -- nothing to sign in to.", Theme.Green, y, 46);
         }
         else if (hadToken)
         {
@@ -513,7 +514,6 @@ class SetupForm : Form
         steps.Add(new Step { Name = "Website packages", Run = () => RunNode("npm install --no-audit --no-fund", dir, null, "Installing the website's packages failed (internet connection?).") });
         steps.Add(new Step { Name = "Bot packages", Run = () => RunNode("npm install --no-audit --no-fund", Path.Combine(dir, "discord-bot"), null, "Installing the bot's packages failed (internet connection?).") });
         steps.Add(new Step { Name = "Settings and connection check", Run = RunSettings });
-        if (host) steps.Add(new Step { Name = "Public address (Cloudflare)", Run = () => RunNode("node scripts\\setup-domain.js", dir, null, "The public address could not be set up -- see the details. Retry, or sign in to Cloudflare when the browser opens.") });
         steps.Add(new Step { Name = "Start Sovereign and add shortcuts", Run = () => RunNode("powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\finish-install.ps1", dir, null, "Could not start it -- run start-all.bat in the folder.") });
         foreach (var s in steps)
         {
