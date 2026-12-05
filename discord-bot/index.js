@@ -137,7 +137,8 @@ function catchUpAttendance() {
 // the app has NO "Interactions Endpoint URL" -- switch with
 // `node interactions-endpoint.js pc` (this PC answers) or `... vercel`.
 // /uniongr saves through the website running on this PC (install.bat).
-const SITE_URL = (process.env.SITE_URL || 'http://localhost:3001').replace(/\/+$/, '');
+// Links in Discord use the public address; saving goes to LOCAL_SITE.
+const SITE_URL = (process.env.SITE_URL || 'https://nc-sovereign.pages.dev').replace(/\/+$/, '');
 const LOCAL_SITE = `http://localhost:${process.env.PORT || 3001}`;
 client.on('raw', async (packet) => {
   if (packet.t !== 'INTERACTION_CREATE' || !attendance) return;

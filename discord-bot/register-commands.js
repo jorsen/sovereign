@@ -21,6 +21,9 @@ const CLASS_CHOICES = [
   'Prime Savior',
   'Grand Wizard',
 ];
+// Fallback only: when SOVEREIGN_API_BASE is set, the guilds come from the
+// site's Manage Guilds list (/api/growth-guilds) just before registering.
+// The site also re-syncs these choices itself whenever a guild changes.
 const GUILD_CHOICES = ['Helloシ', '貓貓客棧', '巫女組', 'CAPITAL', 'BUBBLEGANG'];
 
 // Growth Rate + screenshot are always required. class/guild/lamp are
@@ -88,7 +91,31 @@ if (!DISCORD_TOKEN || !CLIENT_ID) {
 
 const rest = new REST().setToken(DISCORD_TOKEN);
 
+function withGuildChoices(options, choices) {
+  return (options || []).map((o) => ({
+    ...o,
+    ...(o.name === 'guild' && o.type === 3 ? { choices } : {}),
+    ...(o.options ? { options: withGuildChoices(o.options, choices) } : {}),
+  }));
+}
+
+async function useLiveGuilds() {
+  const apiBase = (process.env.SOVEREIGN_API_BASE || '').replace(/\/+$/, '');
+  if (!apiBase) return;
+  try {
+    const res = await fetch(`${apiBase}/api/growth-guilds`);
+    const live = res.ok ? await res.json() : null;
+    if (!Array.isArray(live) || !live.length) throw new Error(`got ${res.status}`);
+    const choices = live.slice(0, 25).map((name) => ({ name, value: name }));
+    for (const cmd of commands) if (cmd.name === 'uniongr') cmd.options = withGuildChoices(cmd.options, choices);
+    console.log(`Guild choices from the site: ${live.join(', ')}`);
+  } catch (err) {
+    console.warn(`Couldn't read guilds from the site (${err.message}); using the built-in list.`);
+  }
+}
+
 (async () => {
+  await useLiveGuilds();
   if (GUILD_ID) {
     // Guild-scoped commands show up instantly -- use this while testing, or
     // permanently if the bot only ever lives in one server.

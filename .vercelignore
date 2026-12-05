@@ -1,0 +1,6 @@
+# Files `npm run deploy` (vercel --prod) must not upload.
+.env
+.env.*
+discord-bot
+scripts
+node_modules

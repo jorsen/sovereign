@@ -400,10 +400,48 @@ function renderCrusadeGuildList() {
       <li style="display:flex; gap:8px; align-items:center;" data-guild-id="${g.id}">
         <span class="schedule-dot" style="background:${g.color}"></span>
         <span style="flex:1;">${escapeHtml(g.name)}</span>
+        <label style="display:flex; gap:4px; align-items:center; font-size:12px; opacity:.85;" title="Offer this guild in /uniongr and on Growth Rate">
+          <input type="checkbox" data-growth-guild="${g.id}" ${g.growth !== false ? 'checked' : ''}> /uniongr
+        </label>
+        <button type="button" class="icon-btn" data-rename-guild="${g.id}" title="Rename guild (updates every record and the /uniongr choices)">✏️</button>
         <button type="button" class="icon-btn" data-delete-guild="${g.id}" title="Delete guild">✕</button>
       </li>`
     )
     .join('');
+
+  list.querySelectorAll('[data-rename-guild]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-rename-guild');
+      const guild = sovereignState.guilds.find((g) => g.id === id);
+      const next = prompt(`Rename "${guild.name}" to:
+Every record with this guild and the /uniongr choices update too.`, guild.name);
+      if (next === null || !next.trim() || next.trim() === guild.name) return;
+      try {
+        const updated = await api(`/api/crusade-guilds/${id}`, { method: 'PUT', body: JSON.stringify({ name: next.trim() }) });
+        Object.assign(guild, updated);
+        renderCrusadeGuildList();
+        const n = Object.values(updated.renamed || {}).reduce((a, b) => a + b, 0);
+        toast(`Renamed to ${updated.name} (${n} record${n === 1 ? '' : 's'} updated)`);
+      } catch (err) {
+        toast(err.message);
+      }
+    });
+  });
+
+  list.querySelectorAll('[data-growth-guild]').forEach((box) => {
+    box.addEventListener('change', async () => {
+      const id = box.getAttribute('data-growth-guild');
+      const guild = sovereignState.guilds.find((g) => g.id === id);
+      try {
+        const updated = await api(`/api/crusade-guilds/${id}`, { method: 'PUT', body: JSON.stringify({ growth: box.checked }) });
+        Object.assign(guild, updated);
+        toast(updated.growth ? `${guild.name} added to /uniongr` : `${guild.name} removed from /uniongr`);
+      } catch (err) {
+        box.checked = !box.checked;
+        toast(err.message);
+      }
+    });
+  });
 
   list.querySelectorAll('[data-delete-guild]').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -3774,7 +3812,11 @@ document.getElementById('growthClassFilter').addEventListener('change', renderGr
 
 // Kept in sync with discord-bot/register-commands.js's /uniongr choices and
 // the Sovereign app's own server-side check on the growth-submissions routes.
-const GROWTH_GUILD_CHOICES = ['Helloシ', '貓貓客棧', '巫女組', 'CAPITAL', 'BUBBLEGANG'];
+// The guilds ticked "/uniongr" on Manage Guilds, so a rename there shows
+// up here too.
+function growthGuildChoices() {
+  return (sovereignState.guilds || []).filter((g) => g.growth !== false).map((g) => g.name);
+}
 const GROWTH_CLASS_CHOICES = [
   'Ultimate Martialist',
   'Soul Reaper',
@@ -3803,7 +3845,7 @@ function openGrowthEditModal(submission) {
   classSelect.value = submission.class;
 
   const guildSelect = document.getElementById('growthEditGuildSelect');
-  guildSelect.innerHTML = GROWTH_GUILD_CHOICES.map((g) => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+  guildSelect.innerHTML = growthGuildChoices().map((g) => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
   guildSelect.value = submission.guildName;
 
   const imageUrl = `/api/growth-submissions/${submission.id}/image?v=${encodeURIComponent(submission.updatedAt || submission.createdAt || '')}`;
@@ -3924,7 +3966,7 @@ function openGrowthAddModal() {
   classSelect.innerHTML = leaveAsIs + GROWTH_CLASS_CHOICES.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
 
   const guildSelect = document.getElementById('growthAddGuildSelect');
-  guildSelect.innerHTML = leaveAsIs + GROWTH_GUILD_CHOICES.map((g) => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+  guildSelect.innerHTML = leaveAsIs + growthGuildChoices().map((g) => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
 
   document.getElementById('growthAddModal').classList.remove('hidden');
 }
