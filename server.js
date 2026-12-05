@@ -20,11 +20,17 @@ app.listen(PORT, () => {
   ensureSchema()
     .then(() => console.log(`Database ready (${((Date.now() - started) / 1000).toFixed(1)}s).`))
     .catch((err) => console.error('Database setup failed:', err.message));
-  // IGN change decisions Discord never heard about: announced now, and
-  // again every few minutes in case Discord or the token was down.
-  const announce = () => app.announceMissedIgnDecisions()
-    .then((n) => n && console.log(`Announced ${n} IGN change decision(s) in Discord.`))
-    .catch((err) => console.error('IGN change announcements failed:', err.message));
+  // IGN change messages Discord never got (admin DMs for pending requests,
+  // approved / not approved posts): sent now, and again every few minutes
+  // in case Discord or the token was down.
+  const announce = async () => {
+    await app.notifyMissedIgnRequests()
+      .then((n) => n && console.log(`DMed the admins about ${n} IGN change request(s).`))
+      .catch((err) => console.error('IGN change admin DMs failed:', err.message));
+    await app.announceMissedIgnDecisions()
+      .then((n) => n && console.log(`Announced ${n} IGN change decision(s) in Discord.`))
+      .catch((err) => console.error('IGN change announcements failed:', err.message));
+  };
   announce();
   setInterval(announce, 5 * 60 * 1000);
 });
