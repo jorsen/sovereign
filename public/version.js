@@ -1,24 +1,45 @@
-// Version badge, bottom-right of every page. Polls /api/version; when a
-// new deploy goes live the badge says so and a click reloads the page.
+// Version badge, bottom-right of every page: green dot, version in gold,
+// short commit in grey. Polls /api/version; when the PC has updated to a
+// newer commit the badge says so and a click reloads the page.
 (function () {
   const POLL_MS = 60 * 1000;
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #appVersionBadge {
+      position: fixed; right: 10px; bottom: 8px; z-index: 9999;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 12px 5px 10px; border-radius: 999px;
+      background: #15161a; border: 1px solid #b8860b;
+      font: 600 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+      text-decoration: none; cursor: pointer; user-select: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+    }
+    #appVersionBadge .v-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #22c55e; box-shadow: 0 0 6px #22c55e;
+    }
+    #appVersionBadge .v-label { color: #e0a526; font-weight: 700; }
+    #appVersionBadge .v-hash { color: #8a8f98; font-weight: 500; }
+    #appVersionBadge.stale { border-color: #22c55e; }
+    #appVersionBadge.stale .v-dot { animation: appVersionPulse 1.2s ease-in-out infinite; }
+    #appVersionBadge.stale .v-label { color: #22c55e; }
+    @keyframes appVersionPulse { 50% { transform: scale(1.6); opacity: .5; } }
+  `;
+  document.head.appendChild(style);
+
   const badge = document.createElement('a');
   badge.id = 'appVersionBadge';
   badge.href = '#';
-  badge.style.cssText = [
-    'position:fixed', 'right:8px', 'bottom:6px', 'z-index:9999',
-    'font:11px/1.4 system-ui,sans-serif', 'padding:2px 8px', 'border-radius:999px',
-    'background:rgba(0,0,0,.45)', 'color:rgba(255,255,255,.75)', 'text-decoration:none',
-    'pointer-events:auto', 'user-select:none',
-  ].join(';');
-  badge.textContent = '…';
+  badge.innerHTML = '<span class="v-dot"></span><span class="v-label">…</span><span class="v-hash"></span>';
+  const label = badge.querySelector('.v-label');
+  const hashEl = badge.querySelector('.v-hash');
 
   let loadedHash = null;
 
   function formatDate(iso) {
     if (!iso) return '';
-    const d = new Date(iso);
-    return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   }
 
   async function check() {
@@ -28,23 +49,23 @@
       const v = await res.json();
       if (!loadedHash) loadedHash = v.hash;
       if (v.hash !== loadedHash) {
-        badge.textContent = `New version ${v.label} — click to reload`;
-        badge.style.background = '#16a34a';
-        badge.style.color = '#fff';
+        badge.classList.add('stale');
+        label.textContent = `${v.label} available`;
+        hashEl.textContent = 'click to reload';
         badge.title = 'A new version is live. Click to load it.';
-        badge.dataset.stale = '1';
       } else {
-        badge.textContent = v.label;
-        badge.title = `Version ${v.label} (${v.hash})${v.deployedAt ? ` · deployed ${formatDate(v.deployedAt)}` : ''}`;
+        label.textContent = v.label;
+        hashEl.textContent = v.hash;
+        badge.title = `Version ${v.label} (${v.hash})${v.deployedAt ? ` · updated ${formatDate(v.deployedAt)}` : ''}`;
       }
     } catch (_) {
-      // offline or server restarting: try again next poll
+      // offline or the PC is restarting: try again next poll
     }
   }
 
   badge.addEventListener('click', (e) => {
     e.preventDefault();
-    if (badge.dataset.stale) location.reload();
+    if (badge.classList.contains('stale')) location.reload();
     else check();
   });
 
