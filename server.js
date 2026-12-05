@@ -1,3 +1,12 @@
+// The bot's settings (DISCORD_TOKEN) live in discord-bot/.env, but the
+// website posts to Discord too: the "IGN change approved" message and the
+// /uniongr guild choices after a guild rename. Loaded before lib/ reads
+// them; never overrides what the root .env already set.
+try {
+  process.loadEnvFile(require('path').join(__dirname, 'discord-bot', '.env'));
+} catch (_) {
+  // no bot on this PC: the website runs without Discord posts
+}
 const app = require('./lib/app');
 const { ensureSchema } = require('./lib/db');
 
