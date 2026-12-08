@@ -3445,7 +3445,7 @@ async function loadIgnChangeRequests() {
           ? '<span class="crusade-loot-chip" style="color:var(--green, #2ecc71);">✓ Same Discord account posted the old IGN</span>'
           : `<span class="crusade-loot-chip" style="color:var(--red, #e74c3c);">⚠ Different Discord account (old: ${escapeHtml(o.discordUsername || 'unknown')})</span>`;
       const shot = (src, caption) =>
-        `<figure style="margin:0;"><a href="${src}" target="_blank" rel="noopener"><img class="crusade-growth-thumb" src="${src}" alt="${escapeHtml(caption)}" loading="lazy"></a><figcaption style="font-size:12px; color:var(--text-muted);">${escapeHtml(caption)}</figcaption></figure>`;
+        `<figure style="margin:0;"><a href="${src}" target="_blank" rel="noopener"><img class="crusade-growth-thumb" src="${src}?thumb=1" alt="${escapeHtml(caption)}" loading="lazy"></a><figcaption style="font-size:12px; color:var(--text-muted);">${escapeHtml(caption)}</figcaption></figure>`;
       return `
       <div style="border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:10px;">
         <div style="font-weight:600; margin-bottom:6px;">${escapeHtml(r.oldIgn)} → ${escapeHtml(r.ign)}
@@ -3559,7 +3559,7 @@ async function openGrowthHistoryModal(submission) {
         <td>${h.ign !== submission.ign ? escapeHtml(h.ign) + ' · ' : ''}${escapeHtml(h.recordedBy || '–')}</td>
         <td>${
           h.hasImage
-            ? `<a href="/api/growth-history/${h.id}/image" target="_blank" rel="noopener" title="Open full size"><img class="crusade-growth-thumb" src="/api/growth-history/${h.id}/image" alt="${escapeHtml(h.ign)} screenshot" loading="lazy"></a>`
+            ? `<a href="/api/growth-history/${h.id}/image" target="_blank" rel="noopener" title="Open full size"><img class="crusade-growth-thumb" src="/api/growth-history/${h.id}/image?thumb=1" alt="${escapeHtml(h.ign)} screenshot" loading="lazy"></a>`
             : `<span style="color:var(--text-muted); font-size:12px;">${t('sovereign.growth.noScreenshot')}</span>`
         }</td>
       </tr>`
@@ -3619,7 +3619,7 @@ function renderGrowthSubmissions() {
       <td>+${s.lampLevel ?? '?'}</td>
       <td>${
         s.imageContentType
-          ? `<img class="crusade-growth-thumb" src="/api/growth-submissions/${s.id}/image?v=${encodeURIComponent(s.updatedAt || s.createdAt || '')}" alt="${escapeHtml(s.ign)}'s growth rate screenshot" loading="lazy" data-view-growth-image="${s.id}">`
+          ? `<img class="crusade-growth-thumb" src="/api/growth-submissions/${s.id}/image?thumb=1&v=${encodeURIComponent(s.updatedAt || s.createdAt || '')}" alt="${escapeHtml(s.ign)}'s growth rate screenshot" loading="lazy" data-view-growth-image="${s.id}">`
           : `<span style="color:var(--text-muted); font-size:12px;">${t('sovereign.growth.noScreenshot')}</span>`
       }</td>
       <td>${s.discordUsername ? `@${escapeHtml(s.discordUsername)}` : '–'}</td>

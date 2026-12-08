@@ -33,6 +33,10 @@ app.listen(PORT, () => {
     await app.refreshQueuedPosts()
       .then((n) => n && console.log(`Updated the loot on ${n} Discord post(s).`))
       .catch((err) => console.error('Discord post updates failed:', err.message));
+    // Growth Rate thumbnails not made yet (lib/thumbs.js).
+    await app.warmGrowthThumbs()
+      .then((n) => n && console.log(`Made ${n} Growth Rate thumbnail(s).`))
+      .catch((err) => console.error('Growth Rate thumbnails failed:', err.message));
   };
   announce();
   setInterval(announce, 5 * 60 * 1000);
