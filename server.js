@@ -30,6 +30,9 @@ app.listen(PORT, () => {
     await app.announceMissedIgnDecisions()
       .then((n) => n && console.log(`Announced ${n} IGN change decision(s) in Discord.`))
       .catch((err) => console.error('IGN change announcements failed:', err.message));
+    await app.refreshQueuedPosts()
+      .then((n) => n && console.log(`Updated the loot on ${n} Discord post(s).`))
+      .catch((err) => console.error('Discord post updates failed:', err.message));
   };
   announce();
   setInterval(announce, 5 * 60 * 1000);
