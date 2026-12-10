@@ -275,7 +275,9 @@ that channel.
 as another format or size) is read, posted and counted once; the footer
 says how many were skipped, and a Rescan removes extra copies from an
 older post. A loot list scrolled in two overlapping screenshots (either
-direction) is merged without counting the shared rows twice.
+direction) is merged without counting the shared rows twice -- also when a
+shared row's name came out as junk on one screenshot (its icon matches,
+and it takes the clean name from the other).
 
 **Big fights**: attach up to 10 screenshots of the same kill from different
 angles; every one is read and all names merge into one list.
