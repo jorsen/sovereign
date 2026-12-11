@@ -177,8 +177,11 @@ The post itself is marked 🔍 reading, 📝 review posted, ✅ saved,
 
 After every post it reads, the bot re-posts the **⚔️ How to Log a Boss Kill**
 guide (`lib/attendanceGuide.js`, 5 languages) as the newest message in the
-channel, deleting its previous copy. Screenshots posted without a boss name
-get a short reply asking for it.
+channel, deleting its previous copy -- not right away, so it doesn't land
+under the Review while names are being ticked: 15 seconds after Save, or 3
+minutes after the Review if nobody saves (30 seconds after a "boss name
+missing" reply). Screenshots posted without a boss name get a short reply
+asking for it.
 
 **Where it's read:** on the PC running this bot (`npm start`), with the
 app's own reading code (`../lib`). It needs the app's `DATABASE_URL` in the
