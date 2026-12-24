@@ -169,7 +169,7 @@ function crusadeIdFromHashSegment(segment) {
 
 // Logged-out visitors only get the boss pages (and the Points/Salary pages
 // linked from them) -- everything else sends them to World Boss.
-const GUEST_HASHES = ['worldboss', 'balthazard', 'aegis', 'points', 'salary'];
+const GUEST_HASHES = ['worldboss', 'balthazard', 'aegis', 'boss115', 'points', 'salary'];
 
 function route() {
   const hash = window.location.hash.slice(1);
@@ -194,7 +194,7 @@ function route() {
     loadGrowthSubmissions().catch((err) => toast(err.message));
     return;
   }
-  if (hash === 'worldboss' || hash === 'bf4boss' || hash === 'balthazard' || hash === 'aegis') {
+  if (hash === 'worldboss' || hash === 'bf4boss' || hash === 'balthazard' || hash === 'aegis' || hash === 'boss115') {
     sovereignState.mode = null;
     const nextSchedule = hash === 'bf4boss' ? 'bf4' : hash === 'worldboss' ? 'world_boss' : hash;
     if (nextSchedule !== worldBossActiveSchedule) worldBossCalendarMonth = null; // re-anchor to this schedule's own most recent event
@@ -264,7 +264,7 @@ function showPanel(name) {
   // BF4 Boss and Balthazard reuse the same World Boss Attendance panel/markup
   // (see worldBossActiveSchedule) -- each is a separate nav entry, not a
   // separate set of DOM elements, so all three hashes show this one panel.
-  document.getElementById('sovereignWorldBossPanel').classList.toggle('hidden', name !== 'worldboss' && name !== 'bf4boss' && name !== 'balthazard' && name !== 'aegis');
+  document.getElementById('sovereignWorldBossPanel').classList.toggle('hidden', name !== 'worldboss' && name !== 'bf4boss' && name !== 'balthazard' && name !== 'aegis' && name !== 'boss115');
   document.getElementById('sovereignPointsPanel').classList.toggle('hidden', name !== 'points');
   document.getElementById('sovereignSalaryPanel').classList.toggle('hidden', name !== 'salary');
   document.getElementById('sovereignActivityLogPanel').classList.toggle('hidden', name !== 'activitylog');
@@ -274,7 +274,7 @@ function showPanel(name) {
   // view-only everywhere else (the server enforces the same split).
   if (isCrusadeEditor()) document.body.classList.toggle('view-only', !['list', 'detail', 'guildSalary', 'team', 'mercenaries'].includes(name));
   // 'detail', 'guildSalary' and 'team' set their own title once their data loads.
-  if (['list', 'raffle', 'growth', 'worldboss', 'bf4boss', 'balthazard', 'aegis', 'points', 'salary', 'activitylog', 'users'].includes(name)) document.title = 'Sovereign — Crusade';
+  if (['list', 'raffle', 'growth', 'worldboss', 'bf4boss', 'balthazard', 'aegis', 'boss115', 'points', 'salary', 'activitylog', 'users'].includes(name)) document.title = 'Sovereign — Crusade';
 }
 
 document.getElementById('sovereignBackLink').addEventListener('click', (e) => {
@@ -4077,6 +4077,8 @@ const WORLD_BOSS_SCHEDULES = {
   bf4: { label: 'BF4 Boss', bossNames: ['BF4 Boss'] },
   balthazard: { label: 'Balthazard', bossNames: ['Balthazard'] },
   aegis: { label: 'Aegis', bossNames: ['Aegis'] },
+  // Only members with Volcano Lamp +minLamp or higher are paid from its loot.
+  boss115: { label: '115 Boss', bossNames: ['115 Boss'], minLamp: 13 },
 };
 let worldBossActiveSchedule = 'world_boss';
 
@@ -6100,7 +6102,7 @@ const TOP10_BONUS_SCHEDULES = ['balthazard', 'aegis'];
 
 // A schedule's name in the Excel exports (L = salaryExcelText(...)).
 function salaryScheduleLabel(L, schedule) {
-  return { balthazard: L.balthazard, aegis: L.aegis, bf4: L.bf4 }[schedule] || L.worldBoss;
+  return { balthazard: L.balthazard, aegis: L.aegis, boss115: L.boss115, bf4: L.bf4 }[schedule] || L.worldBoss;
 }
 
 // Sending diamonds in-game costs the sender a tax on top of what's
@@ -6475,7 +6477,7 @@ const SALARY_EXCEL_TEXT = {
   en: {
     sheetSalary: 'Salary', sheetFees: 'Management Fees', sheetGuilds: 'Guild Totals', sheetPayouts: 'Payouts',
     sheetUnsold: 'Loot', sheetRules: 'Rules', sheetPayout: 'Payout',
-    worldBoss: 'World Boss', balthazard: 'Balthazard', aegis: 'Aegis',
+    worldBoss: 'World Boss', balthazard: 'Balthazard', aegis: 'Aegis', boss115: '115 Boss',
     salaryTitle: (sched, month) => `${sched} Salary — ${month}`,
     payoutTitle: (sched, month, n, date) => `${sched} Salary — ${month} — Payout #${n} (sent ${date})`,
     fileName: (sched, month) => `Salary - ${sched} - ${month}.xlsx`,
@@ -6503,7 +6505,7 @@ const SALARY_EXCEL_TEXT = {
   zh: {
     sheetSalary: '工资', sheetFees: '管理费', sheetGuilds: '公会总计', sheetPayouts: '发放记录',
     sheetUnsold: '掉落记录', sheetRules: '规则', sheetPayout: '发放',
-    worldBoss: '世界Boss', balthazard: 'Balthazard', aegis: 'Aegis',
+    worldBoss: '世界Boss', balthazard: 'Balthazard', aegis: 'Aegis', boss115: '115 Boss',
     salaryTitle: (sched, month) => `${sched} 工资 — ${month}`,
     payoutTitle: (sched, month, n, date) => `${sched} 工资 — ${month} — 第 ${n} 次发放（${date} 发出）`,
     fileName: (sched, month) => `工资 - ${sched} - ${month}.xlsx`,
@@ -7456,6 +7458,26 @@ function computeSalaryShares(rows, { schedule, diamondPool, crowPool }) {
   return { diamondsToSplit };
 }
 
+// The "below Volcano Lamp +N, not paid" note under the Salary table (115
+// Boss). Hidden for every other schedule.
+function renderSalaryBelowLamp(minLamp, people) {
+  let el = document.getElementById('salaryBelowLampNote');
+  if (!el) {
+    el = document.createElement('p');
+    el.id = 'salaryBelowLampNote';
+    el.style.cssText = 'color:var(--text-muted); font-size:13px; margin:8px 0 0;';
+    document.getElementById('salaryComputationContent').appendChild(el);
+  }
+  el.classList.toggle('hidden', !minLamp);
+  if (!minLamp) return;
+  const sorted = people.slice().sort((a, b) => b.attendance - a.attendance || a.ign.localeCompare(b.ign));
+  el.innerHTML = sorted.length
+    ? `Only Volcano Lamp +${minLamp} and above are paid. Not paid (below +${minLamp}): ${sorted
+        .map((p) => `<span class="crusade-loot-chip">${escapeHtml(p.ign)} — +${p.lamp} · ${p.attendance.toLocaleString()} ${t('sovereign.salary.thAttendance').toLowerCase()}</span>`)
+        .join(' ')}`
+    : `Only Volcano Lamp +${minLamp} and above are paid — everyone who attended this month qualifies.`;
+}
+
 function renderSalaryComputation() {
   const [year, month] = salarySelectedMonth.split('-').map(Number);
 
@@ -7467,9 +7489,12 @@ function renderSalaryComputation() {
   // A real merge on the Growth Rate page fixes this permanently; this is a
   // display-time fallback for whatever hasn't been merged yet.
   const growthByIgn = new Map();
+  // Highest Volcano Lamp on any of the person's submissions (115 Boss's rule).
+  const lampByIgn = new Map();
   (sovereignState.growthSubmissions || []).forEach((s) => {
     const key = memberNameKey(s.ign);
     if (!key) return;
+    lampByIgn.set(key, Math.max(lampByIgn.get(key) || 0, Number(s.lampLevel) || 0));
     const rate = Number(s.growthRate) || 0;
     const existing = growthByIgn.get(key);
     if (!existing || rate > existing.growthRate) {
@@ -7516,7 +7541,22 @@ function renderSalaryComputation() {
   // worked out as usual, then handed to the management fee recipients in
   // proportion to their fee % -- taxed at their guilds' rates, since that's
   // who receives it. With no fees set, it's split among members instead.
-  const rows = allRows.filter((r) => r.hasGrowthEntry);
+  // A schedule with a lamp minimum (115 Boss: +13) pays only members at or
+  // above it: anyone below keeps their attendance on the boss page but gets
+  // no share here -- the pool is split among the others. A management fee
+  // still pays (it isn't for attending). Their names are listed under the
+  // table so it's clear why they're missing.
+  const minLamp = WORLD_BOSS_SCHEDULES[salaryActiveSchedule]?.minLamp || 0;
+  const belowLamp = [];
+  if (minLamp) {
+    allRows.forEach((r) => {
+      if (!r.hasGrowthEntry || !r.attendance || (lampByIgn.get(r.key) || 0) >= minLamp) return;
+      belowLamp.push({ ign: r.ign, lamp: lampByIgn.get(r.key) || 0, attendance: r.attendance });
+      r.attendance = 0;
+    });
+  }
+  renderSalaryBelowLamp(minLamp, belowLamp);
+  const rows = allRows.filter((r) => r.hasGrowthEntry && (r.attendance > 0 || r.feePercent > 0));
   const unlisted = allRows.filter((r) => !r.hasGrowthEntry).sort((a, b) => b.attendance - a.attendance);
   rows.forEach((r) => {
     r.taxPercent = guildTaxPercent(r.guildName);

@@ -213,8 +213,10 @@ one full post per call.
 the attendance channel are scanned automatically, see above.) The scan
 reads every **blue** (party), **green** (guild) and **light green**
 (alliance) nameplate off the screenshots, saves the attendees on the site's
-World Boss (or Balthazard) page, and posts the result in the attendance
-channel (`1573000319837806622`, override with `ATTENDANCE_CHANNEL_ID`).
+World Boss (or Balthazard, Aegis, 115 Boss) page, and posts the result in the
+attendance channel (`1573000319837806622`, override with `ATTENDANCE_CHANNEL_ID`).
+115 Boss is picked by typing `115`, `115 boss` or `Lv115`; its Salary pool pays
+only members with Volcano Lamp +13 or higher (their Growth Rate entry).
 
 - **Time of Death comes from the loot list** ("11.20.2026 00:55", already
   Philippines time, the clock the site's records use), so a loot list
