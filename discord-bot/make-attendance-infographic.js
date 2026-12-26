@@ -13,7 +13,7 @@ const fs = require('fs');
 const sharp = require('sharp');
 
 const W = 1200;
-const H = 1560;
+const H = 2200;
 const OUT = path.join(__dirname, '..', 'public', 'guide', 'attendance-guide.png');
 // The sample post, as its own small image: shown at the very bottom of the
 // guide (under the translations).
@@ -38,7 +38,7 @@ const C = {
   blurple: '#5865f2',
   gold: '#f0b232',
 };
-const FONT = 'Segoe UI, Arial, sans-serif';
+const FONT = 'Segoe UI, Microsoft YaHei, Yu Gothic UI, Leelawadee UI, Arial, sans-serif';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const text = (x, y, s, { size = 30, fill = C.text, weight = 600, anchor = 'start' } = {}) =>
@@ -187,6 +187,30 @@ function dosAndDonts() {
   return s;
 }
 
+// The same three steps in the guild's other languages (the guide embed is
+// the picture alone), 2x2.
+const LY = 1550;
+const LANGS = [
+  ['中文', ['发 1 张战斗截图 + 1 张战利品截图', '在同一条消息里写上 Boss 名字', '检查 Review，然后按 Save']],
+  ['日本語', ['戦闘スクショ1枚＋戦利品リスト1枚', '同じメッセージにボス名を書く', 'Review を確認して Save']],
+  ['ภาษาไทย', ['ภาพต่อสู้ 1 ภาพ + ภาพของดรอป 1 ภาพ', 'พิมพ์ชื่อบอสในข้อความเดียวกัน', 'ตรวจ Review แล้วกด Save']],
+  ['Tiếng Việt', ['1 ảnh trận đánh + 1 ảnh vật phẩm', 'Ghi tên boss trong cùng tin nhắn', 'Kiểm tra Review rồi bấm Save']],
+];
+function languages() {
+  let out = rect(30, LY, W - 60, 620);
+  LANGS.forEach(([name, steps], i) => {
+    const x = 60 + (i % 2) * 560;
+    const y = LY + 40 + Math.floor(i / 2) * 290;
+    out += rect(x, y, 520, 260, { fill: C.input, r: 12 }) + text(x + 24, y + 52, name, { size: 32, weight: 800, fill: C.gold });
+    steps.forEach((t, k) => {
+      out += `<circle cx="${x + 42}" cy="${y + 100 + k * 54}" r="17" fill="${C.gold}"/>` +
+        text(x + 42, y + 108 + k * 54, String(k + 1), { size: 22, weight: 800, anchor: 'middle', fill: '#1e1f22' }) +
+        text(x + 74, y + 109 + k * 54, t, { size: 25, weight: 600 });
+    });
+  });
+  return out;
+}
+
 (async () => {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   ${rect(0, 0, W, H, { fill: C.bg, r: 0 })}
@@ -195,6 +219,7 @@ function dosAndDonts() {
   ${card(30, '2', 'Check the Review', review)}
   ${card(610, '3', 'Press Save', save)}
   ${dosAndDonts()}
+  ${languages()}
 </svg>`;
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   await sharp(Buffer.from(svg)).png().toFile(OUT);
