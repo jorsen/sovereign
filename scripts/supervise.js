@@ -12,6 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const { runUpdate, updateAvailable, currentVersion } = require('./update');
+const { startHostGuard } = require('./host-guard');
 
 const ROOT = path.join(__dirname, '..');
 const WHAT = process.argv[2];
@@ -28,7 +29,7 @@ if (!TARGETS[WHAT]) {
 
 const stamp = () => new Date().toLocaleString();
 const log = (msg) => console.log(`[${stamp()}] ${msg}`);
-const SELF_FILES = [__filename, path.join(__dirname, 'update.js')];
+const SELF_FILES = [__filename, path.join(__dirname, 'update.js'), path.join(__dirname, 'host-guard.js')];
 const readSelf = () => SELF_FILES.map((f) => fs.readFileSync(f, 'utf8')).join('\0');
 const selfAtStart = readSelf();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -74,6 +75,9 @@ function run(version) {
     child.on('exit', (code) => { if (!stopping) finish(code); });
   });
 }
+
+// The bot runs on the host PC only: there it also keeps the site reachable.
+if (WHAT === 'bot') startHostGuard(log);
 
 (async () => {
   for (let updated = false; ;) {

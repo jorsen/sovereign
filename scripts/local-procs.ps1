@@ -8,7 +8,10 @@
 #   powershell -File scripts\local-procs.ps1 -Check bot
 #   powershell -File scripts\local-procs.ps1 -Check tunnel
 #   powershell -File scripts\local-procs.ps1 -Stop            # stop all three
-param([string]$Check, [switch]$Stop)
+#   powershell -File scripts\local-procs.ps1 -Stop -Only tunnel   # just one
+#   powershell -File scripts\local-procs.ps1 -Started tunnel  # when its loop's
+#     program started (Unix ms; 0 = not running), for scripts\host-guard.js
+param([string]$Check, [switch]$Stop, [ValidateSet('', 'website', 'bot', 'tunnel')][string]$Only = '', [string]$Started)
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path.TrimEnd('\')
 $cmds = Get-CimInstance Win32_Process -Filter "Name='cmd.exe'"
@@ -36,8 +39,18 @@ if ($Check -eq 'website') { if (Find-Website) { exit 0 } else { exit 1 } }
 if ($Check -eq 'bot') { if (Find-Bot) { exit 0 } else { exit 1 } }
 if ($Check -eq 'tunnel') { if (Find-Tunnel) { exit 0 } else { exit 1 } }
 
+if ($Started -eq 'tunnel') {
+  # The node program inside the loop: the loop itself outlives its restarts.
+  $loops = @(Find-Tunnel | Where-Object { $_.Name -eq 'cmd.exe' } | ForEach-Object { $_.ProcessId })
+  $node = Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $loops -contains $_.ParentProcessId } | Select-Object -First 1
+  if ($node) { Write-Output ([DateTimeOffset]$node.CreationDate).ToUnixTimeMilliseconds() } else { Write-Output 0 }
+  exit 0
+}
+
 if ($Stop) {
   foreach ($pair in @(@('Website', (Find-Website)), @('Bot', (Find-Bot)), @('Public link', (Find-Tunnel)))) {
+    $key = @{ 'Website' = 'website'; 'Bot' = 'bot'; 'Public link' = 'tunnel' }[$pair[0]]
+    if ($Only -and $Only -ne $key) { continue }
     $name = $pair[0]; $procs = @($pair[1] | Where-Object { $_ })
     if (-not $procs.Count) { Write-Output "$name was not running."; continue }
     foreach ($p in $procs) { & taskkill /pid $p.ProcessId /t /f *> $null }
