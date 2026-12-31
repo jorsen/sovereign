@@ -151,6 +151,11 @@ message ("Ducas", "dergio 88/96"). The bot reads them and replies with a
   unticked (with what the screenshot read); untick anyone who wasn't there,
 - **➕ Add a missed member** searches the Growth Rate list (type part of a
   name, tick the match),
+- **several bosses in one post**: name them all ("Ducas. 115", "ducas and
+  115", "88/96/115") and attach each one's loot list. The bot posts one
+  Review per boss, with the same attendees and that boss's own loot and Time
+  of Death; each is saved separately, to that boss's own page. A named boss
+  with no loot list in the post gets no Review (the others' footer says so),
 - **required: at least 1 battle screenshot + 1 loot list screenshot** (of
   the named boss). A single image is refused at once (❌ + a reply, nothing
   read); a post with no battle shot, no loot list, or another boss's loot
