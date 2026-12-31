@@ -29,7 +29,7 @@ const OFFLINE_PAGE = `<!doctype html>
 <body><div class="card">
   <div class="logo">S</div>
   <h1>Sovereign is offline</h1>
-  <p>The PC that hosts the site is turned off or restarting.</p>
+  <p>The PC that hosts the site is off, restarting, or reconnecting.</p>
   <p>This page checks again every 30 seconds.</p>
 </div><div class="badge">host offline</div></body></html>`;
 
@@ -75,19 +75,22 @@ export async function onRequest({ request, env }) {
   headers.set('x-forwarded-host', incoming.host);
   headers.set('x-forwarded-proto', 'https');
 
-  let res;
-  try {
-    res = await fetch(dest, {
-      method: request.method,
-      headers,
-      body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body,
-      redirect: 'manual',
-    });
-  } catch {
-    return offline();
-  }
   // The tunnel is down (host off / restarting): Cloudflare answers 530 / 502.
-  if (res.status === 530 || res.status === 502 || res.status === 1033) return offline();
+  // A page load is tried again after 1 and 3 seconds first, so a blink of the
+  // connection doesn't show "offline". A save (POST ...) is never sent twice.
+  const isRead = ['GET', 'HEAD'].includes(request.method);
+  let res = null;
+  for (const wait of isRead ? [0, 1000, 3000] : [0]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    try {
+      res = await fetch(dest, { method: request.method, headers, body: isRead ? undefined : request.body, redirect: 'manual' });
+    } catch {
+      res = null;
+    }
+    if (res && ![530, 502].includes(res.status)) break;
+    res = null;
+  }
+  if (!res) return offline();
 
   // Redirects pointing at the tunnel's own address -> this address.
   const out = new Headers(res.headers);

@@ -102,6 +102,9 @@ How it works:
   bot (`BOT_ID` in `cloudflare/wrangler.toml`) and `*.trycloudflare.com`
   links. So the address never changes, and **a new host PC needs no
   Cloudflare account, login or setup** -- just the bot token.
+- Once a minute the host checks the public address. If it shows "offline" while
+  the website is on, the link is sent again, and after 5 failed checks a dead
+  tunnel is restarted (`scripts/tunnel-watch.js`; see `logs\tunnel.log`).
 - `PUBLIC_TUNNEL=off` in a PC's `.env` turns it off there.
 
 **Admin only:** after changing `cloudflare/`, redeploy it with
