@@ -96,7 +96,7 @@ function copyTree(src, dst, rel = '') {
   return changed;
 }
 
-async function updateFromZip() {
+async function updateFromZip(beforeInstall) {
   const latest = await latestSha();
   if (latest === installedSha()) return log(`up to date (${latest.slice(0, 7)}).`);
   log(`downloading ${latest.slice(0, 7)}...`);
@@ -114,9 +114,7 @@ async function updateFromZip() {
     const [top] = fs.readdirSync(out);
     const before = PACKAGE_DIRS.map(hashFiles);
     const changed = copyTree(path.join(out, top), ROOT);
-    PACKAGE_DIRS.forEach((dir, i) => {
-      if (hashFiles(dir) !== before[i] || !fs.existsSync(path.join(ROOT, dir, 'node_modules'))) npmInstall(dir);
-    });
+    await installChanged(before, beforeInstall);
     fs.writeFileSync(VERSION_FILE, `${latest}\n`);
     log(`updated to ${latest.slice(0, 7)} (${changed} file(s) changed).`);
   } finally {
@@ -124,16 +122,23 @@ async function updateFromZip() {
   }
 }
 
-function updateFromGit() {
+// Reinstalls the packages of each folder whose package files changed.
+// beforeInstall: called first, when there's anything to install (supervise.js
+// stops the website or bot: Windows locks packages in use).
+async function installChanged(before, beforeInstall) {
+  const dirs = PACKAGE_DIRS.filter((dir, i) => hashFiles(dir) !== before[i] || !fs.existsSync(path.join(ROOT, dir, 'node_modules')));
+  if (dirs.length) await beforeInstall?.();
+  dirs.forEach(npmInstall);
+}
+
+async function updateFromGit(beforeInstall) {
   const before = PACKAGE_DIRS.map(hashFiles);
   try {
     execFileSync('git', ['pull', '--ff-only'], { cwd: ROOT, stdio: 'inherit' });
   } catch {
     return log('git pull failed (no internet, or local changes) -- running the code already here.');
   }
-  PACKAGE_DIRS.forEach((dir, i) => {
-    if (hashFiles(dir) !== before[i] || !fs.existsSync(path.join(ROOT, dir, 'node_modules'))) npmInstall(dir);
-  });
+  await installChanged(before, beforeInstall);
 }
 
 // The website and the bot can start at the same moment: one updates at a time.
@@ -157,7 +162,7 @@ async function withLock(fn) {
 }
 
 /** Updates now; never throws (the current code keeps running on failure). */
-const runUpdate = () => withLock(() => (isGitCopy() ? updateFromGit() : updateFromZip()))
+const runUpdate = ({ beforeInstall } = {}) => withLock(() => (isGitCopy() ? updateFromGit(beforeInstall) : updateFromZip(beforeInstall)))
   .catch((err) => log(`could not update (${err.message}) -- running the code already here.`));
 
 module.exports = { runUpdate, updateAvailable, currentVersion };

@@ -71,13 +71,14 @@ async function publishToFixedAddress(url, tries = 10) {
   }
 }
 
-// The website's /api/version through one address: 'ok', 'down' (something
-// answered, but not our website) or 'unreachable' (no answer at all).
+// The website's login page through one address: 'ok', 'down' (something
+// answered, but not our website) or 'unreachable' (no answer at all). That
+// page needs no database, so database trouble doesn't look like a dead link.
 async function probe(base) {
   try {
-    const res = await fetch(`${base}/api/version`, { signal: AbortSignal.timeout(20000), headers: { 'cache-control': 'no-cache' } });
+    const res = await fetch(`${base}/login`, { signal: AbortSignal.timeout(20000), headers: { 'cache-control': 'no-cache' } });
     const text = await res.text();
-    return res.ok && text.trim().startsWith('{') ? 'ok' : 'down';
+    return res.ok && !text.includes('Sovereign is offline') ? 'ok' : 'down';
   } catch {
     return 'unreachable';
   }
