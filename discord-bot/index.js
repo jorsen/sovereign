@@ -285,6 +285,11 @@ client.once('clientReady', () => {
   console.log(attendance ? 'Attendance posts are read on this PC.' : 'Attendance posts are handed to the website.');
   showStatus(null);
   catchUpAttendance();
+  // Reviews still waiting for Save, posted before this update: read again.
+  if (attendance) queueAttendance(async () => {
+    const r = await attendance.refreshOpenReviews({ onStatus: onReadingStatus });
+    console.log(`Open Reviews: ${r.open} checked, ${r.corrected} corrected`);
+  });
 });
 
 client.login(DISCORD_TOKEN);

@@ -169,6 +169,11 @@ message ("Ducas", "dergio 88/96"). The bot reads them and replies with a
 - **Save** logs the ticked names (and loot) to that kill's record and turns
   the Review into the record, with ➕ Add member / ➖ Remove for later
   fixes; **Cancel** drops it. Only the poster or an admin can press them.
+- **after a bot update**, Reviews from the last 48 hours still waiting for
+  Save are read again when the bot starts, and corrected in place if the
+  reading changed (the footer says so). Ticks, unticks and members added by
+  hand stay; saved and cancelled ones, **Update** Reviews and ones with 🎁
+  added loot are left alone.
 - **🎁 Loot** on a saved post opens a private loot editor for that kill:
   pick an item to change how many dropped (0 removes it), or **➕ Add item**
   -- type the name or part of it ("golden cape") and how many; if several
